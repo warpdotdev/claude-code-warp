@@ -18,7 +18,8 @@ The plugin ships skills the agent uses to talk to the Oz platform:
 - **oz-child-agent-orchestration** — coordinate with a lead run via the Oz CLI (`OZ_CLI`, `OZ_RUN_ID`, `OZ_PARENT_RUN_ID`)
 - **oz-finish-task** — report task completion or failure
 - **oz-notify-user** — send a progress notification to the triggering user
-- **oz-report-pr** — report a created pull request back to Oz
+- **oz-report-pr** — report a created pull request back to Oz, and get the managed artifacts block (screenshots, video recordings, plans) for its description
+- **oz-media-links** — get shareable links for the screenshots and video recordings the run reported, for posting outside a pull request description
 - **oz-upload-file** — upload a local file as a conversation artifact
 - **factory-files** — author and validate file-based Warp software factory definitions
 
