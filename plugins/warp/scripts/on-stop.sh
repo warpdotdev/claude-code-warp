@@ -50,9 +50,12 @@ if [ -n "$TRANSCRIPT_PATH" ] && [ -f "$TRANSCRIPT_PATH" ]; then
         end
     ' "$TRANSCRIPT_PATH" 2>/dev/null)
 
-    # Get the last assistant response
+    # Get the last assistant response. Claude Code writes each content block
+    # (text, thinking, tool_use) as a separate assistant entry, so pick the last
+    # entry that actually carries text.
     RESPONSE=$(jq -rs '
-        [.[] | select(.type == "assistant" and .message.content)] | last |
+        [.[] | select(.type == "assistant" and .message.content) |
+            select([.message.content[] | select(.type == "text")] | length > 0)] | last |
         [.message.content[] | select(.type == "text") | .text] | join(" ")
     ' "$TRANSCRIPT_PATH" 2>/dev/null)
 
