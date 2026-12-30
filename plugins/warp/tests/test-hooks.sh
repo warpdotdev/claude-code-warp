@@ -320,6 +320,39 @@ for HOOK in on-permission-request.sh on-prompt-submit.sh on-post-tool-use.sh; do
     assert_eq "$HOOK exits 0 without protocol version" "0" "$?"
 done
 
+echo ""
+echo "=== Stop response selection ==="
+
+# Feeds a transcript through on-stop.sh and pulls .response back out of the
+# OSC sequence. Claude Code writes each content block of a turn as its own
+# assistant entry, so the last entry is often a tool_use or thinking block.
+stop_response() {
+    local file
+    file=$(mktemp)
+    printf '%s\n' "$@" > "$file"
+    echo "{\"session_id\":\"s\",\"cwd\":\"/tmp/p\",\"transcript_path\":\"$file\"}" |
+        WARP_CLI_AGENT_PROTOCOL_VERSION=1 \
+        WARP_CLIENT_VERSION="v9999.99.99.99.99.stable_99" \
+        CLAUDE_CODE_VERSION="9999.0.0" \
+        bash "$HOOK_DIR/on-stop.sh" 2>/dev/null |
+        jq -r '.terminalSequence // empty' |
+        sed 's/^.*warp:\/\/cli-agent;//' | tr -d '\007' |
+        jq -r '.response // empty'
+    rm -f "$file"
+}
+
+ASK='{"type":"user","message":{"role":"user","content":"ship the release"}}'
+TEXT='{"type":"assistant","message":{"content":[{"type":"text","text":"Released v2"}]}}'
+TOOL='{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"ls"}}]}}'
+THINK='{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"hmm"}]}}'
+
+echo ""
+echo "--- Response is the last assistant text ---"
+
+assert_eq "text as last entry is used" "Released v2" "$(stop_response "$ASK" "$TEXT")"
+assert_eq "trailing tool_use entry skipped" "Released v2" "$(stop_response "$ASK" "$TEXT" "$TOOL")"
+assert_eq "trailing thinking entry skipped" "Released v2" "$(stop_response "$ASK" "$TEXT" "$THINK" "$TOOL")"
+
 # --- Summary ---
 
 echo ""
